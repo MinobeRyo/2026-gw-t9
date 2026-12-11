@@ -2,21 +2,32 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useConditions } from "@/components/ConditionsContext";
 import MiniPlayer from "@/components/MiniPlayer";
 import PaperSheet from "@/components/PaperSheet";
 import PlanMap from "@/components/PlanMap";
 import Timeline from "@/components/Timeline";
-import { rankPlans } from "@/lib/plans";
+import type { Plan } from "@/lib/types";
+import { loadGeneratedPlans, rankPlans } from "@/lib/plans";
 
 const MOVE = { walk: "徒歩", bike: "自転車", car: "車" };
 
 export default function PlanDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { conditions } = useConditions();
-  const plan = rankPlans(conditions).find((p) => p.id === id);
+  const [plan, setPlan] = useState<Plan | undefined>(() => {
+    const saved = loadGeneratedPlans();
+    return (saved ?? rankPlans(conditions)).find((p) => p.id === id);
+  });
   const [selected, setSelected] = useState(0);
+
+  useEffect(() => {
+    const saved = loadGeneratedPlans();
+    const found = (saved ?? rankPlans(conditions)).find((p) => p.id === id);
+    setPlan(found);
+    setSelected(0);
+  }, [id, conditions]);
 
   if (!plan) {
     return (
