@@ -21,15 +21,18 @@
 
 ## 画面構成
 
-| 画面 | 内容 |
-| --- | --- |
-| ホーム | 気分・時間・移動手段・入れたいものの選択、天気表示 |
-| プランの3択 | 生成された3つのプランをカードで比較（スマホは横スワイプ、PCは3列） |
-| プラン詳細 | 地図・タイムライン・画面下に固定したミニプレーヤー |
+| 画面 | パス | 内容 |
+| --- | --- | --- |
+| 言葉の雲 | `/` | 漂う言葉の雲を拾って瓶にためる。拾った雲は消えて新しい言葉が出る。リロールは雲で覆って入れ替える |
+| 地図の輪 | `/area` | 移動手段、片道の上限、はじまりと終わりの時刻を指定する |
+| 紙のプラン | `/plans` | 古い紙にプランが1枚ずつ出る。リロールで次の紙になる |
+| 地図と音楽 | `/plans/[id]` | 地図・タイムライン・ミニプレーヤー |
 
-画面遷移：ホーム → プランの3択 → プラン詳細
+画面遷移：言葉の雲 → 地図の輪 → 紙のプラン → 地図と音楽
 
-画面イメージは [docs/今夜プラン_画面イメージ.pdf](docs/今夜プラン_画面イメージ.pdf) を参照してください。
+現状は画面の試作です。プラン（`lib/plans.ts`）、地図、距離、プレーヤーは仮の内容で、API にはまだつながっていません。
+
+[docs/今夜プラン_画面イメージ.pdf](docs/今夜プラン_画面イメージ.pdf) は以前の3画面構成のイメージです。
 
 ## 技術構成
 
@@ -66,9 +69,12 @@
 
 ```
 app/
-  page.tsx                 // ホーム
-  plans/page.tsx           // プランの3択
-  plans/[id]/page.tsx      // プラン詳細
+  layout.tsx               // 共通レイアウトと条件の保持
+  globals.css
+  page.tsx                 // 言葉の雲
+  area/page.tsx            // 地図の輪
+  plans/page.tsx           // 紙のプラン
+  plans/[id]/page.tsx      // 地図と音楽
   api/plan/route.ts        // Gemini でプラン生成
   api/places/route.ts      // Overpass API で周辺検索
   api/route-time/route.ts  // OpenRouteService で移動時間取得
@@ -81,11 +87,15 @@ components/
   WeatherBadge.tsx
   PlanCard.tsx
   PlanCarousel.tsx
+  CloudCover.tsx           // 雲で覆う切り替え
+  ConditionsContext.tsx    // 瓶と条件を画面間で引き継ぐ
   Timeline.tsx
   PlanMap.tsx              // Leaflet（ssr: false で読み込む）
   MiniPlayer.tsx
 lib/
   types.ts                 // 条件・プランの型定義
+  words.ts                 // 雲に出す言葉
+  plans.ts                 // 仮のプラン
   prompt.ts                // Gemini へのプロンプト組み立て
   weather.ts               // Open-Meteo の呼び出し
 ```
