@@ -40,7 +40,7 @@ p { margin: 0; }
 
 .cover { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 10; }
 .cover.is-covered { pointer-events: auto; }
-.puff { position: absolute; border-radius: 50%; background: var(--light); box-shadow: 0 8px 24px rgba(70, 60, 45, 0.18); opacity: 0; transform: scale(0.2); transition: transform 0.55s cubic-bezier(0.3, 1.3, 0.5, 1), opacity 0.4s; }
+.puff { position: absolute; translate: -50% -50%; border-radius: 50%; background: var(--light); box-shadow: 0 8px 24px rgba(70, 60, 45, 0.18); opacity: 0; transform: scale(0.2); transition: transform 0.55s cubic-bezier(0.3, 1.3, 0.5, 1), opacity 0.4s; }
 .is-covered .puff { opacity: 1; transform: scale(1); }
 
 .area-map { display: block; width: calc(100% + 44px); height: 300px; flex-shrink: 0; margin: 0 -22px; background: var(--soft); }
