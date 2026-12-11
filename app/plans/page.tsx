@@ -17,8 +17,8 @@ export default function PlansPage() {
   return (
     <main className="screen paper-screen">
       <Link href="/area" className="back">← 条件を変える</Link>
-      <PlanCard plan={plan} number={index + 1} total={plans.length} />
-      <Link href={`/plans/${plan.id}`} className="button-main square">この紙にする</Link>
+      <PlanCard plan={plan} />
+      <Link href={`/plans/${plan.id}`} className="button-main">この紙にする</Link>
       <button type="button" className="button-ghost" disabled={cover.covered} onClick={() => cover.run(() => setIndex((i) => (i + 1) % plans.length))}>
         ↻ リロール
       </button>

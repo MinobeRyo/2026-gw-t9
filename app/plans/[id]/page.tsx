@@ -32,15 +32,14 @@ export default function PlanDetailPage() {
       <Link href="/plans" className="back">← 紙を選び直す</Link>
       <PaperSheet>
         <article className="paper compact">
-          <h1>{plan.title}</h1>
+          <h1 className="sr-only">{plan.title.replace(" ", "")}</h1>
           <figure className="photo">
             <PlanMap selected={plan.steps[selected].place} showBath={plan.steps.some((s) => s.place === "bath")} />
-            <figcaption>{plan.steps[selected].place === "bath" ? "温泉" : "家"}</figcaption>
           </figure>
           <Timeline steps={plan.steps} selected={selected} onSelect={setSelected} moveLabel={`${MOVE[conditions.transport]}で移動`} />
         </article>
       </PaperSheet>
-      <MiniPlayer />
+      <MiniPlayer href={`/plans/${plan.id}/playlist`} />
     </main>
   );
 }
