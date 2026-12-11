@@ -25,19 +25,20 @@ export function useCloudCover() {
 export function CloudCover({ covered }: { covered: boolean }) {
   return (
     <div className={`cover${covered ? " is-covered" : ""}`} aria-hidden="true">
-      {Array.from({ length: 24 }, (_, i) => {
-        const col = i % 4;
-        const row = Math.floor(i / 4);
-        const size = 190 + (i % 3) * 30;
+      {Array.from({ length: 9 * 9 }, (_, i) => {
+        // 画面の端から端まで 9×9 で敷き詰める。大きさも画面基準なので、どの画面幅でも隙間ができない
+        const col = i % 9;
+        const row = Math.floor(i / 9);
+        const size = 24 + (i % 3) * 3;
         return (
           <div
             key={i}
             className="puff"
             style={{
-              left: `${col * 30 - 20 + (row % 2) * 8}%`,
-              top: `${row * 19 - 10}%`,
-              width: size,
-              height: size,
+              left: `${col * 12.5 + ((i * 5) % 5) - 2 + (row % 2) * 2}%`,
+              top: `${row * 12.5 + ((i * 3) % 5) - 2}%`,
+              width: `${size}vmax`,
+              height: `${size}vmax`,
               transitionDelay: `${((i * 7) % 12) * 18}ms`,
             }}
           />
