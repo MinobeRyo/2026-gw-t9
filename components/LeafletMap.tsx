@@ -14,12 +14,17 @@ type Props = {
   currentLocation: Point;
   places?: Point[];
   route?: [number, number][];
+  radius?: number;
 };
 
-export default function PlanMap({
+const EMPTY_PLACES: Point[] = [];
+const EMPTY_ROUTE: [number, number][] = [];
+
+export default function LeafletMap({
   currentLocation,
-  places = [],
-  route = [],
+  places = EMPTY_PLACES,
+  route = EMPTY_ROUTE,
+  radius = 0,
 }: Props) {
   const mapRef = useRef<HTMLDivElement>(null);
 
@@ -32,14 +37,15 @@ export default function PlanMap({
     );
 
     // OpenStreetMapの地図を表示
-  L.tileLayer(
-  "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-  {
-    maxZoom: 19,
-    attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-  }
-).addTo(map);
+    L.tileLayer(
+      "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+      {
+        maxZoom: 19,
+        attribution:
+          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      }
+    ).addTo(map);
+
     // 現在地を表示
     L.circleMarker(
       [currentLocation.latitude, currentLocation.longitude],
@@ -50,6 +56,21 @@ export default function PlanMap({
     )
       .addTo(map)
       .bindPopup("現在地");
+
+    // 移動可能範囲の目安を表示
+    if (radius > 0) {
+      const circle = L.circle(
+        [currentLocation.latitude, currentLocation.longitude],
+        {
+          radius: radius,
+          color: "#6b5138",
+          fillColor: "#a08566",
+          fillOpacity: 0.2,
+        }
+      ).addTo(map);
+
+      map.fitBounds(circle.getBounds());
+    }
 
     // 目的地を表示
     places.forEach((place) => {
@@ -78,7 +99,7 @@ export default function PlanMap({
     return () => {
       map.remove();
     };
-  }, [currentLocation, places, route]);
+  }, [currentLocation, places, route, radius]);
 
   return (
     <div
