@@ -32,13 +32,14 @@ export default function PlanMap({
     );
 
     // OpenStreetMapの地図を表示
-    L.tileLayer(
-      "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-      {
-        attribution: "&copy; OpenStreetMap contributors",
-      }
-    ).addTo(map);
-
+  L.tileLayer(
+  "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+  {
+    maxZoom: 19,
+    attribution:
+      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  }
+).addTo(map);
     // 現在地を表示
     L.circleMarker(
       [currentLocation.latitude, currentLocation.longitude],
