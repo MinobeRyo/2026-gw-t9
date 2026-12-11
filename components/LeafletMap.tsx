@@ -74,6 +74,10 @@ export default function LeafletMap({
 
     // 目的地を表示
     places.forEach((place) => {
+      // 店名はHTMLとして解釈させず、文字として表示する
+      const label = document.createElement("span");
+      label.textContent = place.name || "目的地";
+
       L.circleMarker(
         [place.latitude, place.longitude],
         {
@@ -82,9 +86,7 @@ export default function LeafletMap({
         }
       )
         .addTo(map)
-        .bindPopup(
-          document.createTextNode(place.name || "目的地")
-        );
+        .bindPopup(label);
     });
 
     // 移動経路を表示
