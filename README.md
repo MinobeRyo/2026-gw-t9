@@ -25,12 +25,13 @@
 | --- | --- | --- |
 | 言葉の雲 | `/` | 漂う言葉の雲を拾って瓶にためる。拾った雲は消えて新しい言葉が出る。リロールは雲で覆って入れ替える |
 | 地図の輪 | `/area` | 移動手段、片道の上限、はじまりと終わりの時刻を指定する |
-| 紙のプラン | `/plans` | 古い紙にプランが1枚ずつ出る。リロールで次の紙になる |
-| 地図と音楽 | `/plans/[id]` | 地図・タイムライン・ミニプレーヤー |
+| 紙のプラン | `/plans` | 紙にプランが1枚ずつ出る。リロールで次の紙になる |
+| 地図と音楽 | `/plans/[id]` | 地図・タイムライン・ミニプレーヤー。プレーヤーを押すとプレイリストが開く |
+| プレイリスト | `/plans/[id]/playlist` | 下から開くシート。曲を選んで再生、削除、曲名やアーティスト名での追加ができる |
 
-画面遷移：言葉の雲 → 地図の輪 → 紙のプラン → 地図と音楽
+画面遷移：言葉の雲 → 地図の輪 → 紙のプラン → 地図と音楽 → プレイリスト
 
-現状は画面の試作です。プラン（`lib/plans.ts`）、地図、距離、プレーヤーは仮の内容で、API にはまだつながっていません。
+現状は画面の試作です。プラン（`lib/plans.ts`）、地図、距離、プレーヤー、プレイリストの曲は仮の内容で、API にはまだつながっていません。
 
 [docs/今夜プラン_画面イメージ.pdf](docs/今夜プラン_画面イメージ.pdf) は以前の3画面構成のイメージです。
 
@@ -75,6 +76,7 @@ app/
   area/page.tsx            // 地図の輪
   plans/page.tsx           // 紙のプラン
   plans/[id]/page.tsx      // 地図と音楽
+  plans/[id]/playlist/page.tsx // プレイリスト
   api/plan/route.ts        // Gemini でプラン生成
   api/places/route.ts      // Overpass API で周辺検索
   api/route-time/route.ts  // OpenRouteService で移動時間取得
@@ -92,6 +94,7 @@ components/
   Timeline.tsx
   PlanMap.tsx              // Leaflet（ssr: false で読み込む）
   MiniPlayer.tsx
+  Playlist.tsx             // 曲の一覧・削除・追加
 lib/
   types.ts                 // 条件・プランの型定義
   words.ts                 // 雲に出す言葉
