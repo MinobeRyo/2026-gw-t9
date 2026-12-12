@@ -1,8 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
-import { GoogleGenAI, Type, Schema } from"@google/genai";
-import { formatTime } from "@/lib/plans"; 
+import { GoogleGenAI, Type, Schema } from "@google/genai";
+import { formatTime } from "@/lib/plans";
 import type { Conditions, Plan } from "@/lib/types";
 import type { CandidatePlace } from "@/app/api/places/route";
+
+// 瓶の言葉 → 欲しい場所の種類（見つからなかったときの判定に使う）
+const WANTED: { words: string[]; kinds: CandidatePlace["kind"][]; label: string }[] = [
+  { words: ["温泉", "銭湯", "サウナ"], kinds: ["bath"], label: "銭湯・サウナ" },
+  { words: ["映画"], kinds: ["cinema"], label: "映画館" },
+  { words: ["本屋", "読書"], kinds: ["books"], label: "本屋" },
+  { words: ["甘いもの", "カフェ", "コーヒー"], kinds: ["cafe"], label: "カフェ" },
+  { words: ["ラーメン"], kinds: ["ramen"], label: "ラーメン店" },
+  { words: ["夜さんぽ", "星を見る"], kinds: ["park"], label: "公園" },
+];
+
+function weatherText(code?: number): string {
+  if (code === undefined) return "不明";
+  if (code === 0) return "快晴";
+  if (code <= 3) return "晴れ〜くもり";
+  if (code <= 48) return "霧";
+  if (code <= 67) return "雨";
+  if (code <= 77) return "雪";
+  if (code <= 82) return "にわか雨";
+  return "雷雨";
+}
 
 async function getWeather(lat: number, lng: number): Promise<string> {
   const url = new URL("https://api.open-meteo.com/v1/forecast");
@@ -16,7 +37,7 @@ async function getWeather(lat: number, lng: number): Promise<string> {
   const data = (await res.json()) as {
     current?: { temperature_2m?: number; weather_code?: number };
   };
-  return `気温 ${data.current?.temperature_2m ?? "?"}℃ / 天気コード ${data.current?.weather_code ?? "?"}`;
+  return `気温 ${data.current?.temperature_2m ?? "?"}℃ / ${weatherText(data.current?.weather_code)}`;
 }
 
 const plansSchema: Schema = {
@@ -41,7 +62,7 @@ const plansSchema: Schema = {
               properties: {
                 time: { type: Type.STRING },
                 text: { type: Type.STRING },
-                place: { type: Type.STRING, enum: ["home", "bath"] },
+                place: { type: Type.STRING, enum: ["home", "bath", "spot"] },
                 move: { type: Type.BOOLEAN },
               },
               required: ["time", "text", "place"],
@@ -81,6 +102,35 @@ export async function POST(req: NextRequest) {
     const lat = typeof body.lat === "number" ? body.lat : 35.6812;
     const lng = typeof body.lng === "number" ? body.lng : 139.7671;
     const candidates: CandidatePlace[] = Array.isArray(body.candidates) ? body.candidates : [];
+    console.log("candidates:", candidates.length, candidates.map((c) => c.name));
+
+    // ── 選んだ範囲内に、欲しい場所が1つも見つからなかった場合 ──
+    const wanted = WANTED.filter((w) => w.words.some((x) => conditions.jar.includes(x)));
+    const found = wanted.filter((w) => candidates.some((c) => w.kinds.includes(c.kind)));
+
+    if (wanted.length > 0 && found.length === 0) {
+      const labels = wanted.map((w) => w.label).join("、");
+      const message = `お探しの店舗（${labels}）は、選んだ範囲内に見つかりませんでした。条件を変えるか、移動距離・移動手段を変更してください。`;
+
+      const notFoundPlan: Plan = {
+        id: "not-found",
+        title: "見つかりませんでした",
+        note: message,
+        tags: [],
+        steps: [
+          { time: "—", text: `お探しの${labels}は、選んだ範囲内に見つかりませんでした`, place: "home" },
+          { time: "—", text: "条件を変えるか、移動距離・移動手段を変更してください", place: "home" },
+        ],
+      };
+
+      return NextResponse.json({
+        weather: "",
+        plans: [notFoundPlan],
+        songQueries: [],
+        notFound: true,
+        notice: message,
+      });
+    }
 
     const startStr = formatTime(conditions.start);
     const endStr = formatTime(conditions.end);
@@ -97,11 +147,19 @@ export async function POST(req: NextRequest) {
 あなたは「今夜プラン（仮）」のプランナーです。1人で過ごす夜のプランを3つ作成してください。
 
 【厳守ルール】
-1. 温泉・銭湯やバーの名前は、必ず「周辺候補リスト」にある実在の名前を使ってください。存在しない店名や推測の所要時間を勝手に作らないでください。
-2. ステップの place は "home" または "bath" のみを使用してください。
-3. 時間帯は ${startStr} 〜 ${endStr}、片道上限は ${conditions.minutes} 分以内を目安にしてください。
-4. ${drinkInstruction}
-5. songQueries には、プランの雰囲気に合うYouTube検索用の曲名クエリを3件入れてください。
+1. 外出先（place が "bath" または "spot"）の名前は、必ず「周辺候補リスト」にある実在の名前を使ってください。リストにない店名や、推測の所要時間は作らないでください。
+2. 原則として、各プランに外出先を少なくとも1つ入れてください。瓶の言葉に対応する場所が候補リストにあれば、それを優先して使ってください。瓶の言葉に「温泉」「銭湯」「サウナ」があれば、kind が bath の候補を最優先で使ってください。候補リストが空、または瓶の言葉に合う場所がない場合のみ、家で過ごすプランにしてください。
+3. 3つのプランのうち少なくとも2つは外出を含めてください。残り1つは家で完結しても構いません。
+4. 天気が雨・雪・雷雨のときは、屋内の場所（映画館、カフェ、本屋、銭湯など）を選び、徒歩の移動が長くならないようにしてください。
+5. ステップの place は "home"（家）、"bath"（銭湯・温泉・サウナ）、"spot"（それ以外の外出先）のいずれかにしてください。
+6. 外出先のステップは、text に候補リストの店名を必ず含めてください（例：「○○シネマで映画を観る」）。
+7. 時間帯は ${startStr} 〜 ${endStr}、片道上限は ${conditions.minutes} 分以内を目安にしてください。
+8. ${drinkInstruction}
+9. songQueries には、プランの雰囲気に合うYouTube検索用の曲名クエリを3件入れてください。
+10. text と note は、意味の通る自然な日本語の文で書いてください。
+
+【候補の種類（kind）】
+cinema=映画館、cafe=カフェ、books=本屋、park=公園、ramen=ラーメン店、bath=銭湯・サウナ、drink=バー
 `.trim();
 
     const prompt = `
@@ -116,13 +174,13 @@ ${JSON.stringify(candidates, null, 2)}
 
     const ai = new GoogleGenAI({ apiKey });
     const response = await ai.models.generateContent({
-      model: "gemini-3.5-flash-lite",
+      model: "gemini-3.5-flash", // 404になる場合は "gemini-3.5-flash-lite" に戻す
       contents: prompt,
       config: {
         systemInstruction,
         responseMimeType: "application/json",
         responseSchema: plansSchema,
-        temperature: 0.7,
+        temperature: 0.4,
       },
     });
 
@@ -140,7 +198,13 @@ ${JSON.stringify(candidates, null, 2)}
       title: p.title,
       note: p.note,
       tags: Array.isArray(p.tags) ? p.tags : conditions.jar,
-      steps: Array.isArray(p.steps) ? p.steps : [],
+      steps: Array.isArray(p.steps)
+        ? p.steps.map((s) => ({
+            ...s,
+            // フロントの型は "home" | "bath" のみ。外出先("spot")は一旦 "home" として返す
+            place: (s.place as string) === "bath" ? ("bath" as const) : ("home" as const),
+          }))
+        : [],
     }));
 
     const songQueries = parsed.plans?.[0]?.songQueries ?? [];
