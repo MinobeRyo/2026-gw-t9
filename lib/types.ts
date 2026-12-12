@@ -8,7 +8,7 @@ export type Conditions = {
   end: number;
 };
 
-export type Place = "home" | "bath";
+export type Place = "home" | "bath" | "spot";
 
 export type Step = {
   time: string;
