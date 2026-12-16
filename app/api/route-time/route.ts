@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import type { Transport } from "@/lib/types";
-import type { CandidatePlace } from "@/app/api/places/route";
+import type { CandidatePlace, Transport } from "@/lib/types";
 
 const ORS_PROFILE: Record<Transport, string> = {
   walk: "foot-walking",
