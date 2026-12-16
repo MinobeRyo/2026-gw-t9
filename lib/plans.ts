@@ -1,5 +1,6 @@
 // 仮のプランと、API連携によるプラン取得・キャッシュ管理
-import type { Conditions, Plan } from "./types";
+import { searchPlaces, searchRadius } from "./spots";
+import type { CandidatePlace, Conditions, Plan } from "./types";
 
 const FALLBACK_PLANS: Plan[] = [
   {
@@ -93,22 +94,14 @@ async function getCurrentCoords(): Promise<{ lat: number; lng: number }> {
 
 export async function fetchPlansFromApi(conditions: Conditions): Promise<Plan[]> {
   const { lat, lng } = await getCurrentCoords();
-  const radius = Math.min(Math.max(conditions.minutes * 120, 1500), 12000);
 
-  // 1. 周辺検索
-  const placesRes = await fetch("/api/places", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      lat,
-      lng,
-      radius,
-      jar: conditions.jar,
-      allowDrink: conditions.jar.includes("お酒"),
-    }),
-  });
-  const placesJson = placesRes.ok ? await placesRes.json() : { places: [] };
-  const rawPlaces = Array.isArray(placesJson.places) ? placesJson.places : [];
+  // 1. 周辺検索（失敗しても、候補なしでプラン作成は続ける）
+  const rawPlaces = await searchPlaces(
+    lat,
+    lng,
+    searchRadius(conditions.minutes),
+    conditions.jar.includes("お酒"),
+  ).catch(() => []);
 
   // 2. 移動時間計算
   const routeRes = await fetch("/api/route-time", {
@@ -146,6 +139,17 @@ export async function fetchPlansFromApi(conditions: Conditions): Promise<Plan[]>
     ? planJson.plans
     : rankPlans(conditions);
 
-  saveGeneratedPlans(plans);
-  return plans;
+  // 周辺検索で取得した座標を、同じ名前の予定に持たせて一緒に保存する
+  const withSpots = plans.map((plan) => ({
+    ...plan,
+    steps: plan.steps.map((step) => {
+      const place = step.place === "bath"
+        ? (candidates as CandidatePlace[]).find((c) => c.kind === "bath" && step.text.includes(c.name))
+        : undefined;
+      return place ? { ...step, spot: { name: place.name, lat: place.lat, lng: place.lng } } : step;
+    }),
+  }));
+
+  saveGeneratedPlans(withSpots);
+  return withSpots;
 }

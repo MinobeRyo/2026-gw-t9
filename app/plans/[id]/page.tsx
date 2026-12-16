@@ -45,7 +45,7 @@ export default function PlanDetailPage() {
         <article className="paper compact">
           <h1 className="sr-only">{plan.title.replace(" ", "")}</h1>
           <figure className="photo">
-            <PlanMap selected={plan.steps[selected].place} showBath={plan.steps.some((s) => s.place === "bath")} />
+            <PlanMap step={plan.steps[selected]} transport={conditions.transport} minutes={conditions.minutes} />
           </figure>
           <Timeline steps={plan.steps} selected={selected} onSelect={setSelected} moveLabel={`${MOVE[conditions.transport]}で移動`} />
         </article>

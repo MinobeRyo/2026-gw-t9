@@ -15,6 +15,7 @@ type Props = {
   places?: Point[];
   route?: [number, number][];
   radius?: number;
+  height?: number;
 };
 
 const EMPTY_PLACES: Point[] = [];
@@ -25,6 +26,7 @@ export default function LeafletMap({
   places = EMPTY_PLACES,
   route = EMPTY_ROUTE,
   radius = 0,
+  height = 300,
 }: Props) {
   const mapRef = useRef<HTMLDivElement>(null);
 
@@ -89,6 +91,17 @@ export default function LeafletMap({
         .bindPopup(label);
     });
 
+    // 目的地があれば、現在地と両方が入る範囲にする
+    if (places.length > 0) {
+      map.fitBounds(
+        L.latLngBounds([
+          [currentLocation.latitude, currentLocation.longitude],
+          ...places.map((p): [number, number] => [p.latitude, p.longitude]),
+        ]),
+        { padding: [24, 24] }
+      );
+    }
+
     // 移動経路を表示
     if (route.length > 0) {
       const line = L.polyline(route, {
@@ -106,7 +119,7 @@ export default function LeafletMap({
   return (
     <div
       ref={mapRef}
-      style={{ width: "100%", height: "300px" }}
+      style={{ width: "100%", height }}
     />
   );
 }

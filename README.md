@@ -76,7 +76,7 @@ app/
   plans/page.tsx           // 紙のプラン
   plans/[id]/page.tsx      // 地図と音楽
   api/plan/route.ts        // Gemini でプラン生成
-  api/places/route.ts      // Overpass API で周辺検索
+  api/directions/route.ts  // OpenRouteService で経路取得
   api/route-time/route.ts  // OpenRouteService で移動時間取得
   api/music/route.ts       // YouTube Data API で曲検索
 components/
@@ -98,6 +98,7 @@ lib/
   plans.ts                 // 仮のプラン
   prompt.ts                // Gemini へのプロンプト組み立て
   weather.ts               // Open-Meteo の呼び出し
+  spots.ts                 // Overpass API で周辺検索（ブラウザから直接）
 ```
 
 ## セットアップ

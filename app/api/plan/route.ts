@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenAI, Type, Schema } from"@google/genai";
 import { formatTime } from "@/lib/plans"; 
-import type { Conditions, Plan } from "@/lib/types";
-import type { CandidatePlace } from "@/app/api/places/route";
+import type { CandidatePlace, Conditions, Plan } from "@/lib/types";
 
 async function getWeather(lat: number, lng: number): Promise<string> {
   const url = new URL("https://api.open-meteo.com/v1/forecast");
