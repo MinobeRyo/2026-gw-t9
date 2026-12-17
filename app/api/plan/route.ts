@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenAI, Type, Schema } from "@google/genai";
 import { formatTime } from "@/lib/plans";
-import type { Conditions, Plan } from "@/lib/types";
-import type { CandidatePlace } from "@/app/api/places/route";
+import type { CandidatePlace, Conditions, Plan } from "@/lib/types";
 
 // 瓶の言葉 → 欲しい場所の種類（見つからなかったときの判定に使う）
 const WANTED: { words: string[]; kinds: CandidatePlace["kind"][]; label: string }[] = [

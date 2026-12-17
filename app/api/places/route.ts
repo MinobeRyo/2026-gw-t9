@@ -1,12 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 
-export type CandidatePlace = {
-  id: string;
-  name: string;
-  kind: "bath" | "drink" | "cinema" | "cafe" | "books" | "park" | "ramen";
-  lat: number;
-  lng: number;
-};
+import type { CandidatePlace } from "@/lib/types";
+
+export type { CandidatePlace };
 
 const OVERPASS_URLS = [
   "https://overpass.openstreetmap.fr/api/interpreter",
