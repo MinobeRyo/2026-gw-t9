@@ -8,13 +8,22 @@ export type Conditions = {
   end: number;
 };
 
-export type Place = "home" | "bath";
+export type Place = "home" | "bath" | "spot";
+
+export type Spot = { name: string; lat: number; lng: number };
+
+// 周辺検索で見つかった候補
+export type CandidatePlace = Spot & {
+  id: string;
+  kind: "bath" | "drink" | "cinema" | "cafe" | "books" | "park" | "ramen";
+};
 
 export type Step = {
   time: string;
   text: string;
   place: Place;
   move?: boolean; // 次の予定へ移動がある
+  spot?: Spot; // 周辺検索で見つけた行き先の座標
 };
 
 export type Plan = {

@@ -1,31 +1,101 @@
-// 仮の地図（絵）。Leaflet を入れるときにこの中身を差し替える。
-import type { Place } from "@/lib/types";
+"use client";
 
-export function AreaMap({ radius }: { radius: number }) {
-  return (
-    <svg className="area-map" role="img" aria-label="現在地を中心にした行ける範囲" viewBox="0 0 390 340" preserveAspectRatio="xMidYMid slice">
-      <path d="M0 80L390 56M0 250L390 268M96 0L72 340M290 0L318 340M0 170L390 160" stroke="#f6f2e9" strokeWidth="12" fill="none" />
-      <circle cx="195" cy="170" r={radius} fill="#a08566" fillOpacity="0.22" stroke="#6b5138" strokeWidth="3" />
-      <circle cx="195" cy="170" r="9" fill="#3a3633" stroke="#f6f2e9" strokeWidth="3" />
-    </svg>
+import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { getCurrentLocation } from "@/lib/location";
+import { fetchRoute, pickSpot, searchPlaces, searchRadius, type Route } from "@/lib/spots";
+import type { Spot, Step, Transport } from "@/lib/types";
+
+// Leaflet はブラウザでしか動かないため、サーバー側では描画しない
+const LeafletMap = dynamic(() => import("@/components/LeafletMap"), { ssr: false });
+
+type Props = { step: Step; transport: Transport; minutes: number };
+
+export default function PlanMap({ step, transport, minutes }: Props) {
+  const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [error, setError] = useState("");
+  const [spot, setSpot] = useState<Spot | null>(null);
+  const [route, setRoute] = useState<Route | null>(null);
+  const [status, setStatus] = useState("");
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  // 同じ検索を繰り返さないための控え
+  const found = useRef(new Map<string, Spot>());
+
+  useEffect(() => {
+    getCurrentLocation()
+      .then(setLocation)
+      .catch(() => setError("現在地を取得できませんでした"));
+  }, []);
+
+  useEffect(() => {
+    setSpot(null);
+    setRoute(null);
+    setStatus("");
+    setFailed(false);
+    // 行き先があるのは温泉の予定だけ
+    if (!location || step.place !== "bath") return;
+
+    let cancelled = false;
+    const { latitude, longitude } = location;
+
+    (async () => {
+      let target = step.spot ?? found.current.get(step.text);
+      if (!target) {
+        setStatus("周辺を検索中...");
+        const spots = await searchPlaces(latitude, longitude, searchRadius(minutes));
+        target = pickSpot(spots, step.text, latitude, longitude);
+        if (!target) {
+          if (!cancelled) setStatus("周辺に温泉・銭湯が見つかりませんでした");
+          return;
+        }
+        found.current.set(step.text, target);
+      }
+      if (cancelled) return;
+      setSpot(target);
+      setStatus(`${target.name}　経路を検索中...`);
+
+      try {
+        const next = await fetchRoute(latitude, longitude, target, transport);
+        if (cancelled) return;
+        setRoute(next);
+        setStatus(`${target.name}　約${next.minutes}分・${(next.meters / 1000).toFixed(1)}km`);
+      } catch {
+        if (cancelled) return;
+        setStatus(`${target.name}　経路を取得できませんでした`);
+        setFailed(true);
+      }
+    })().catch(() => {
+      if (cancelled) return;
+      setStatus("周辺検索に失敗しました");
+      setFailed(true);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [location, step, transport, minutes, attempt]);
+
+  const places = useMemo(
+    () => (spot ? [{ latitude: spot.lat, longitude: spot.lng, name: spot.name }] : undefined),
+    [spot],
   );
-}
 
-export default function PlanMap({ selected, showBath }: { selected: Place; showBath: boolean }) {
-  const [x, y] = selected === "bath" ? [236, 54] : [68, 172];
   return (
-    <svg className="plan-map" role="img" aria-label={`手描き風の地図：${selected === "bath" ? "温泉" : "家"}`} viewBox="0 0 306 220">
-      <path d="M0 52C80 46 190 62 306 44M0 170C100 180 200 160 306 172M70 0C78 80 60 150 66 220M236 0C228 70 246 150 238 220" fill="none" stroke="#fbf7ef" strokeWidth="7" strokeLinecap="round" />
-      {showBath && (
-        <>
-          <path d="M68 172C70 140 66 126 90 122C150 118 190 128 232 112C240 90 232 66 236 54" fill="none" stroke="#9a5f4b" strokeWidth="3" strokeDasharray="2 7" strokeLinecap="round" />
-          <circle cx="236" cy="54" r="7" fill="#3a3633" />
-          <text x="250" y="34" fontSize="13" fill="#3a3633">湯</text>
-        </>
+    <>
+      <div className="plan-map">
+        {location ? (
+          <LeafletMap currentLocation={location} places={places} route={route?.points} height={220} />
+        ) : (
+          <p>{error || "現在地を取得中..."}</p>
+        )}
+      </div>
+      {status && (
+        <figcaption aria-live="polite">
+          {status}
+          {failed && <button type="button" onClick={() => setAttempt((n) => n + 1)}>再試行</button>}
+        </figcaption>
       )}
-      <circle cx="68" cy="172" r="7" fill="#3a3633" />
-      <text x="82" y="196" fontSize="13" fill="#3a3633">家</text>
-      <circle cx={x} cy={y} r="17" fill="none" stroke="#9a5f4b" strokeWidth="3" />
-    </svg>
+    </>
   );
 }
